@@ -19,7 +19,7 @@ const Button = ({
 			disabled={disabled || loading}
 			className={className}
 			variant={props.variant || "contained"}
-			color={props.color || "primary"}
+			color={props.color || "secondary"}
 			{...props}
 		>
 			{loading ? <CircularProgress size={18} color='inherit' /> : children}

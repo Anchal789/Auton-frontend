@@ -52,6 +52,13 @@ const TextField = ({
 						),
 					}),
 				},
+				formHelperText: {
+					...props.slotProps?.formHelperText,
+					style: {
+						...props.slotProps?.formHelperText?.style,
+						marginLeft: 0,
+					},
+				},
 			}}
 		/>
 	);

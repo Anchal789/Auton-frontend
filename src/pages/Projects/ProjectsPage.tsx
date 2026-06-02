@@ -17,7 +17,7 @@ const AddEditProject = lazy(() => import("./AddEditProject"));
 const EnvironmentVariables = lazy(() => import("./EnvironmentSettings/EnvironmentVariablesSetting"));
 
 const Projects = () => {
-	const { data, isLoading, isError, error } = useData<ApiResponse<Array<ProjectType>>>(
+	const { data, isLoading, isError, error, refetch } = useData<ApiResponse<Array<ProjectType>>>(
 		{
 			queryKey: ["projects"],
 			url: "/projects",
@@ -70,6 +70,14 @@ const Projects = () => {
 		});
 	};
 
+	const closeModal = () => {
+		setModalState({
+			open: false,
+			data: null,
+			for: null,
+		});
+	}
+
 	return (
 		<>
 			<Modal
@@ -89,7 +97,7 @@ const Projects = () => {
 				size={modalState.for === "view" ? "md" : undefined}
 			>
 				<Suspense fallback={<Loader />}>
-					{modalState.for === "view" ? <EnvironmentVariables project={modalState.data} /> : <AddEditProject project={modalState.data} />}
+					{modalState.for === "view" ? <EnvironmentVariables project={modalState.data} /> : <AddEditProject project={modalState.data} refetch={refetch} closeModal={closeModal} />}
 				</Suspense>
 			</Modal>
 			<Box

@@ -17,10 +17,18 @@ import { useAuth } from "../../store/useStore";
 import Autocomplete from "../../components/AutoComplete";
 import { toast } from "../../components/Toast";
 import Loader from "../../ui/Loader";
+import { QueryObserverResult, RefetchOptions } from "@tanstack/react-query";
+import { ApiResponse, APIResponseError } from "../../types/common";
 
-const AddEditProject: FunctionComponent<{ project: ProjectType | null }> = ({
-	project,
-}) => {
+const AddEditProject: FunctionComponent<{
+	project: ProjectType | null;
+	refetch: (
+		options?: RefetchOptions | undefined,
+	) => Promise<
+		QueryObserverResult<ApiResponse<ProjectType[]>, APIResponseError>
+		>;
+	closeModal: () => void;
+}> = ({ project, refetch, closeModal }) => {
 	const { user } = useAuth();
 	const { mutateAsync: createProject, isPending } =
 		useMutateData<ProjectType>();
@@ -74,6 +82,8 @@ const AddEditProject: FunctionComponent<{ project: ProjectType | null }> = ({
 				});
 
 				toast.success(response.message || "Project created successfully");
+				await refetch();
+				closeModal();
 			} catch (error) {
 				toast.error(error.message);
 			}
@@ -133,7 +143,10 @@ const AddEditProject: FunctionComponent<{ project: ProjectType | null }> = ({
 						/>
 					</Box>
 					<Box>
-						<RequiredLabels title='Project Code' explanation={`Unique project code \n Project short name`} />
+						<RequiredLabels
+							title='Project Code'
+							explanation={`Unique project code \n Project short name`}
+						/>
 						<Controller
 							control={control}
 							name='code'
