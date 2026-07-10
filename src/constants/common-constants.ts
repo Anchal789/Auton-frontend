@@ -21,7 +21,7 @@ export const navSections: Array<NavSection> = [
     label: "Workspace",
     items: [
       { icon: FolderKanban, label: "Projects", path: "/projects", badge: 6, badgeColor: "bg-blue-500/20 text-blue-400" },
-      { icon: Sparkles, label: "AI Review Queue", path: "/dashboard", badge: 36, badgeColor: "bg-yellow-500/20 text-yellow-400" },
+      { icon: Sparkles, label: "AI Generate", path: "/ai-generate", badgeColor: "bg-yellow-500/20 text-yellow-400" },
     ],
   },
   {

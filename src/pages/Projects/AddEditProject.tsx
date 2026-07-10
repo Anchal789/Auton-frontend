@@ -1,24 +1,35 @@
 import { FunctionComponent } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { ProjectType } from "../../types/Projects";
+import { ProjectType, CreateProjectRequest, UpdateProjectRequest } from "../../types/Projects";
 import {
 	defaultValuesForProjectCreation,
 	ProjectStatusConstant,
+	ProjectStatusByLabel,
 } from "../../constants/project-constants";
 import Box from "../../components/Box";
 import TextField from "../../components/TextField";
 import Typography from "../../components/Typography";
 import { OptionalLabels, RequiredLabels } from "../../ui/Labels";
 import DatePicker from "../../components/DatePicker";
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import Button from "../../components/Button";
-import { useMutateData } from "../../lib/useData";
-import { useAuth } from "../../store/useStore";
+import { useMutateData, useUpdateData } from "../../lib/useData";
 import Autocomplete from "../../components/AutoComplete";
 import { toast } from "../../components/Toast";
 import Loader from "../../ui/Loader";
 import { QueryObserverResult, RefetchOptions } from "@tanstack/react-query";
 import { ApiResponse, APIResponseError } from "../../types/common";
+import { queryClient } from "../../main";
+
+/** Form state — uses display label strings for status dropdown */
+interface ProjectFormValues {
+	name: string;
+	description: string;
+	code: string;
+	status: string; // display label e.g. "Active"
+	startDate: Dayjs | null;
+	endDate: Dayjs | null;
+}
 
 const AddEditProject: FunctionComponent<{
 	project: ProjectType | null;
@@ -26,12 +37,18 @@ const AddEditProject: FunctionComponent<{
 		options?: RefetchOptions | undefined,
 	) => Promise<
 		QueryObserverResult<ApiResponse<ProjectType[]>, APIResponseError>
-		>;
+	>;
 	closeModal: () => void;
 }> = ({ project, refetch, closeModal }) => {
-	const { user } = useAuth();
-	const { mutateAsync: createProject, isPending } =
+	const isEdit = !!project;
+
+	const { mutateAsync: createProject, isPending: isCreating } =
 		useMutateData<ProjectType>();
+
+	const { mutateAsync: updateProject, isPending: isUpdating } =
+		useUpdateData<ProjectType>();
+
+	const isPending = isCreating || isUpdating;
 
 	const {
 		control,
@@ -39,54 +56,89 @@ const AddEditProject: FunctionComponent<{
 		handleSubmit,
 		getValues,
 		reset,
-	} = useForm<ProjectType>({
+	} = useForm<ProjectFormValues>({
 		defaultValues: project
 			? {
-					...project,
-					startDate: project.startDate ? dayjs(project.startDate) : null,
-					endDate: project.endDate ? dayjs(project.endDate) : null,
-					status: ProjectStatusConstant[project.status],
+					name: project.name,
+					description: project.description,
+					code: project.code,
+					status: ProjectStatusConstant[project.status] ?? ProjectStatusConstant[2],
+					startDate: project.startDate ? dayjs(project.startDate as string) : null,
+					endDate: project.endDate ? dayjs(project.endDate as string) : null,
 				}
-			: defaultValuesForProjectCreation,
+			: {
+					...(defaultValuesForProjectCreation as ProjectFormValues),
+					status: ProjectStatusConstant[2],
+				},
 		mode: "all",
 	});
 
 	const handleReset = () => {
-		if (project)
+		if (project) {
 			reset({
-				...project,
-				startDate: project.startDate ? dayjs(project.startDate) : null,
-				endDate: project.endDate ? dayjs(project.endDate) : null,
-				status: ProjectStatusConstant[project.status],
+				name: project.name,
+				description: project.description,
+				code: project.code,
+				status: ProjectStatusConstant[project.status] ?? ProjectStatusConstant[2],
+				startDate: project.startDate ? dayjs(project.startDate as string) : null,
+				endDate: project.endDate ? dayjs(project.endDate as string) : null,
 			});
-		else {
-			reset(defaultValuesForProjectCreation);
+		} else {
+			reset({
+				...(defaultValuesForProjectCreation as ProjectFormValues),
+				status: ProjectStatusConstant[2],
+			});
 		}
 	};
 
-	const onSubmit = async (data: ProjectType) => {
-		const status =
-			Object.entries(ProjectStatusConstant).find(
-				(item) => item[1] === data.status,
-			)?.[0] || ProjectStatusConstant[2];
+	const onSubmit = async (formValues: ProjectFormValues) => {
+		if (!isValid) return;
 
-		if (isValid) {
-			try {
-				const response = await createProject({
-					url: "/projects",
-					payload: {
-						...data,
-						ownerId: user?.uuid,
-						status: Number(status),
-					},
+		const statusInt = ProjectStatusByLabel[formValues.status] ?? 2;
+
+		try {
+			if (isEdit && project) {
+				const payload: UpdateProjectRequest = {
+					name: formValues.name.trim(),
+					description: formValues.description?.trim() ?? "",
+					status: statusInt,
+					startDate: formValues.startDate
+						? dayjs(formValues.startDate).toISOString()
+						: null,
+					endDate: formValues.endDate
+						? dayjs(formValues.endDate).toISOString()
+						: null,
+				};
+				const response = await updateProject({
+					url: `/Projects/${project.id}`,
+					payload,
 				});
-
+				toast.success(response.message || "Project updated successfully");
+			} else {
+				const payload: CreateProjectRequest = {
+					name: formValues.name.trim(),
+					description: formValues.description?.trim() ?? "",
+					code: formValues.code?.trim() ?? "",
+					status: statusInt,
+					startDate: formValues.startDate
+						? dayjs(formValues.startDate).toISOString()
+						: null,
+					endDate: formValues.endDate
+						? dayjs(formValues.endDate).toISOString()
+						: null,
+				};
+				const response = await createProject({
+					url: `/Projects`,
+					payload,
+				});
 				toast.success(response.message || "Project created successfully");
-				await refetch();
-				closeModal();
-			} catch (error) {
-				toast.error(error.message);
 			}
+			queryClient.invalidateQueries({ queryKey: ["projects"] });
+			await refetch();
+			closeModal();
+		} catch (error: unknown) {
+			const msg = error instanceof Error ? error.message : "Something went wrong";
+			toast.error(msg);
 		}
 	};
 
@@ -122,11 +174,12 @@ const AddEditProject: FunctionComponent<{
 								<Autocomplete
 									{...field}
 									options={Object.values(ProjectStatusConstant).filter(
-										(status) => {
+										(label) => {
 											if (!project) {
+												// For new projects: hide Completed and Cancelled
 												return (
-													status !== ProjectStatusConstant[4] &&
-													status !== ProjectStatusConstant[5]
+													label !== ProjectStatusConstant[4] &&
+													label !== ProjectStatusConstant[5]
 												);
 											}
 											return true;
@@ -142,31 +195,34 @@ const AddEditProject: FunctionComponent<{
 							)}
 						/>
 					</Box>
-					<Box>
-						<RequiredLabels
-							title='Project Code'
-							explanation={`Unique project code \n Project short name`}
-						/>
-						<Controller
-							control={control}
-							name='code'
-							rules={{
-								required: "Project code is required",
-								maxLength: {
-									value: 10,
-									message: "Project code cannot exceed 10 characters.",
-								},
-							}}
-							render={({ field }) => (
-								<TextField
-									{...field}
-									fullWidth
-									error={!!errors.code}
-									helperText={errors.code?.message}
-								/>
-							)}
-						/>
-					</Box>
+					{/* Code only shown on create */}
+					{!isEdit && (
+						<Box>
+							<RequiredLabels
+								title='Project Code'
+								explanation={`Unique project code \n Project short name`}
+							/>
+							<Controller
+								control={control}
+								name='code'
+								rules={{
+									required: "Project code is required",
+									maxLength: {
+										value: 10,
+										message: "Project code cannot exceed 10 characters.",
+									},
+								}}
+								render={({ field }) => (
+									<TextField
+										{...field}
+										fullWidth
+										error={!!errors.code}
+										helperText={errors.code?.message}
+									/>
+								)}
+							/>
+						</Box>
+					)}
 					<Box>
 						<OptionalLabels title='Start Date' />
 						<Controller
@@ -176,7 +232,7 @@ const AddEditProject: FunctionComponent<{
 								validate: (value) => {
 									if (value) {
 										const endDate = getValues("endDate");
-										if (dayjs(value).isAfter(endDate)) {
+										if (endDate && dayjs(value).isAfter(endDate)) {
 											return "Start date cannot be after end date.";
 										}
 									}
@@ -201,7 +257,7 @@ const AddEditProject: FunctionComponent<{
 								validate: (value) => {
 									if (value) {
 										const startDate = getValues("startDate");
-										if (dayjs(startDate).isAfter(value)) {
+										if (startDate && dayjs(startDate).isAfter(value)) {
 											return "End date cannot be before start date.";
 										}
 									}
@@ -213,7 +269,6 @@ const AddEditProject: FunctionComponent<{
 									{...field}
 									error={!!errors.endDate}
 									helperText={errors.endDate?.message}
-									// disablePast={getValues("startDate")}
 									minDate={getValues("startDate")}
 								/>
 							)}
@@ -251,11 +306,13 @@ const AddEditProject: FunctionComponent<{
 						/>
 					</Box>
 				</div>
-				<div className='flex justify-end gap-4'>
-					<Button color='error' onClick={handleReset}>
+				<div className='flex justify-end gap-4 mt-6'>
+					<Button color='error' onClick={handleReset} type='button'>
 						Reset
 					</Button>
-					<Button type='submit'>Submit</Button>
+					<Button type='submit' disabled={isPending}>
+						{isPending ? (isEdit ? "Saving..." : "Creating...") : isEdit ? "Save Changes" : "Submit"}
+					</Button>
 				</div>
 			</form>
 		</>

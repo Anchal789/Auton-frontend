@@ -7,7 +7,7 @@ type RetryRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 const api = axios.create({
 	baseURL: import.meta.env.VITE_BASE_URL,
 	headers: { "Content-Type": "application/json" },
-	timeout: 15000,
+	timeout: 1500000,
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {

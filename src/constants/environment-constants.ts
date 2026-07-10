@@ -1,6 +1,6 @@
-import { ProjectEnvironmentVariableType } from "../types/EnvironmentVariables";
+import type { EnvironmentFormValues } from "../types/EnvironmentVariables";
 
-export const defaultEnvironmentVariableSettingValue: Partial<ProjectEnvironmentVariableType> =
+export const defaultEnvironmentVariableSettingValue: Partial<EnvironmentFormValues> =
 	{
 		name: null,
 		baseUrl: null,

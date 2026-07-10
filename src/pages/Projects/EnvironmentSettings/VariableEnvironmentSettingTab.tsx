@@ -1,6 +1,6 @@
 import { FunctionComponent } from "react";
 import { Control, Controller, FieldErrors } from "react-hook-form";
-import { ProjectEnvironmentVariableType } from "../../../types/EnvironmentVariables";
+import { EnvironmentFormValues } from "../../../types/EnvironmentVariables";
 import { Grid } from "@mui/material";
 import { OptionalLabels } from "../../../ui/Labels";
 import TextField from "../../../components/TextField";
@@ -9,11 +9,11 @@ import { validateRawTextFormat } from "../../../constants/environment-constants"
 
 const VariableEnvironmentSettingTab: FunctionComponent<{
 	control: Control<
-		Partial<ProjectEnvironmentVariableType>,
+		Partial<EnvironmentFormValues>,
 		unknown,
-		Partial<ProjectEnvironmentVariableType>
+		Partial<EnvironmentFormValues>
 	>;
-	errors: FieldErrors<Partial<ProjectEnvironmentVariableType>>;
+	errors: FieldErrors<Partial<EnvironmentFormValues>>;
 }> = ({ control, errors }) => {
 	return (
 		<Grid container spacing={4}>

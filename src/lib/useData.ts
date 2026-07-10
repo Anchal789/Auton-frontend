@@ -6,7 +6,7 @@ import type {
 	UseAppMutationProps,
 	UseAppQueryProps,
 } from "../types/common";
-import { deleteData, fetchData, postData } from "./apiFn";
+import { deleteData, fetchData, postData, putData } from "./apiFn";
 
 export const useData = <T>({
 	queryKey,
@@ -30,6 +30,18 @@ export const useMutateData = <TData>({
 	return useMutation<ApiResponse<TData>, APIResponseError, MutationVariables>({
 		mutationFn: async ({ url, payload, params, baseUrl }) => {
 			const response = await postData<ApiResponse<TData>>({ url, payload, params, baseUrl });
+			return response;
+		},
+		...options,
+	});
+};
+
+export const useUpdateData = <TData>({
+	options,
+}: UseAppMutationProps<ApiResponse<TData>> = {}) => {
+	return useMutation<ApiResponse<TData>, APIResponseError, MutationVariables>({
+		mutationFn: async ({ url, payload, params, baseUrl }) => {
+			const response = await putData<ApiResponse<TData>>({ url, payload, params, baseUrl });
 			return response;
 		},
 		...options,

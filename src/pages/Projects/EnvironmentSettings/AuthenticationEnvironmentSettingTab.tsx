@@ -3,10 +3,9 @@ import {
 	Control,
 	Controller,
 	FieldErrors,
-	UseFormGetValues,
 	UseFormWatch,
 } from "react-hook-form";
-import { ProjectEnvironmentVariableType } from "../../../types/EnvironmentVariables";
+import { EnvironmentFormValues } from "../../../types/EnvironmentVariables";
 import { Grid } from "@mui/material";
 import { OptionalLabels, RequiredLabels } from "../../../ui/Labels";
 import TextField from "../../../components/TextField";
@@ -21,12 +20,12 @@ import Typography from "../../../components/Typography";
 
 const AuthenticationEnvironmentSettingTab: FunctionComponent<{
 	control: Control<
-		Partial<ProjectEnvironmentVariableType>,
+		Partial<EnvironmentFormValues>,
 		unknown,
-		Partial<ProjectEnvironmentVariableType>
+		Partial<EnvironmentFormValues>
 	>;
-	errors: FieldErrors<Partial<ProjectEnvironmentVariableType>>;
-	watch: UseFormWatch<Partial<ProjectEnvironmentVariableType>>;
+	errors: FieldErrors<Partial<EnvironmentFormValues>>;
+	watch: UseFormWatch<Partial<EnvironmentFormValues>>;
 }> = ({ control, errors, watch }) => {
 	return (
 		<Grid container spacing={4}>

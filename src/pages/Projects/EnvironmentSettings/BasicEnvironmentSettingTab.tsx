@@ -4,15 +4,15 @@ import TextField from "../../../components/TextField";
 import { FunctionComponent } from "react";
 import { Grid } from "@mui/material";
 import Switch from "../../../components/Switch";
-import { ProjectEnvironmentVariableType } from "../../../types/EnvironmentVariables";
+import { EnvironmentFormValues } from "../../../types/EnvironmentVariables";
 
 const BasicEnvironmentSettingTab: FunctionComponent<{
 	control: Control<
-		Partial<ProjectEnvironmentVariableType>,
+		Partial<EnvironmentFormValues>,
 		unknown,
-		Partial<ProjectEnvironmentVariableType>
+		Partial<EnvironmentFormValues>
 	>;
-	errors: FieldErrors<Partial<ProjectEnvironmentVariableType>>;
+	errors: FieldErrors<Partial<EnvironmentFormValues>>;
 }> = ({ control, errors }) => {
 	return (
 		<Grid container spacing={4}>
@@ -86,10 +86,11 @@ const BasicEnvironmentSettingTab: FunctionComponent<{
 				/>
 				<Controller
 					control={control}
-					name='isProduction'
+					name='allowExecution'
 					render={({ field }) => (
 						<Switch
 							{...field}
+							checked={!!field.value}
 							onChange={(event) => field.onChange(event.target.checked)}
 						/>
 					)}

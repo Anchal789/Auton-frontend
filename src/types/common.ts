@@ -52,7 +52,7 @@ export interface UseAppMutationProps<TData, TVariables = MutationVariables> {
 }
 
 export interface ApiResponse<T> {
-	success: string;
+	success: boolean;
 	message: string;
 	data: T;
 	errors: Array<string>;

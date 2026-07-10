@@ -7,6 +7,7 @@ import { useAuth } from "../store/useStore";
 import { useEffect } from "react";
 import Projects from "../pages/Projects/ProjectsPage";
 import { Landing } from "../pages/LandingPage/LandingPage";
+import AiGeneratePage from "../pages/AiGenerate/AiGeneratePage";
 
 const AppRoutes = () => {
 	const { isLoggedIn } = useAuth();
@@ -38,6 +39,7 @@ const AppRoutes = () => {
 				}
 			>	
 				<Route path='/projects' element={<Projects />} />
+				<Route path='/ai-generate' element={<AiGeneratePage />} />
 			</Route>
 
 			<Route path='*' element={<Navigate to='/projects' replace />} />
